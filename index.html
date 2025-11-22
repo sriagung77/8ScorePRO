@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8Score PRO - E-Rapor SMK</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Outfit', sans-serif; overflow-x: hidden; }
+        
+        /* Animated Background */
+        .animated-bg {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .glass-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.25); }
+
+        /* Input Styling */
+        .input-pro {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 15px;
+            transition: all 0.3s;
+        }
+        .input-pro:focus {
+            border-color: #e73c7e;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(231, 60, 126, 0.1);
+            outline: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #e73c7e, #23a6d5); border-radius: 4px; }
+        
+        /* Music Player Pulse */
+        .music-pulse { animation: pulse-shadow 2s infinite; }
+        @keyframes pulse-shadow {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        /* Animations */
+        .fade-in-up { animation: fadeInUp 0.8s ease-out; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-700 min-h-screen flex flex-col">
+    
+    <div class="animated-bg"></div>
+
+    <div class="fixed bottom-6 right-6 z-50">
+        <div class="glass-card p-3 flex items-center gap-3 music-pulse bg-white/90">
+            <button id="play-btn" onclick="toggleMusic()" class="w-10 h-10 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white flex items-center justify-center hover:scale-110 transition shadow-lg">
+                <i class="fas fa-play" id="music-icon"></i>
+            </button>
+            <div class="text-xs font-semibold pr-2">
+                <p>Mood Booster</p>
+                <p class="text-pink-600" id="music-status">Paused</p>
+            </div>
+        </div>
+        <audio id="bg-music" loop>
+            <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3" type="audio/mpeg">
+        </audio>
+    </div>
+
+    <header class="glass-card m-4 md:m-6 p-6 mb-2 sticky top-2 z-40 bg-white/95">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center text-white font-bold text-2xl shadow-lg transform rotate-3">
+                    8
+                </div>
+                <div>
+                    <h1 class="text-3xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-pink-600">
+                        8Score PRO
+                    </h1>
+                    <p class="text-sm font-medium text-slate-500">Aplikasi Penilaian SMK Masa Kini</p>
+                </div>
+            </div>
+            <div class="flex gap-4 text-right">
+                <div class="hidden md:block">
+                    <p class="text-xs text-slate-400 font-bold uppercase">Guru Pengampu</p>
+                    <p id="header-guru" class="font-bold text-indigo-700">-</p>
+                </div>
+                <div class="hidden md:block border-l pl-4">
+                    <p class="text-xs text-slate-400 font-bold uppercase">Mata Pelajaran</p>
+                    <p id="header-mapel" class="font-bold text-pink-600">-</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow p-4 md:p-6 max-w-7xl mx-auto w-full space-y-8 fade-in-up">
+
+        <section class="glass-card p-6">
+            <h2 class="text-lg font-bold mb-4 text-indigo-800 border-b pb-2"><i class="fas fa-sliders-h mr-2"></i> Pengaturan Data Awal</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase">Tahun Ajaran</label>
+                    <input type="text" id="global-tahun" class="input-pro w-full mt-1" value="2024/2025">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase">Semester</label>
+                    <select id="global-semester" class="input-pro w-full mt-1">
+                        <option value="Ganjil">Ganjil</option>
+                        <option value="Genap">Genap</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase">Nama Guru</label>
+                    <input type="text" id="global-guru" class="input-pro w-full mt-1" placeholder="Nama Lengkap...">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase">Mata Pelajaran</label>
+                    <input type="text" id="global-mapel" class="input-pro w-full mt-1" placeholder="Contoh: Matematika">
+                </div>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 glass-card p-6 border-t-4 border-indigo-500">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-slate-800"><i class="fas fa-edit mr-2 text-indigo-500"></i> Input Nilai</h2>
+                    <button onclick="downloadTemplate()" class="text-xs bg-green-100 text-green-700 px-3 py-2 rounded-lg font-bold hover:bg-green-200 transition">
+                        <i class="fas fa-file-excel mr-1"></i> Template Excel
+                    </button>
+                </div>
+
+                <form id="form-nilai" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="font-semibold text-sm">Nama Siswa</label>
+                            <input type="text" id="nama" required class="input-pro w-full" placeholder="Nama Lengkap Siswa">
+                        </div>
+                        <div>
+                            <label class="font-semibold text-sm">Kelas</label>
+                            <select id="kelas" required class="input-pro w-full bg-white/50">
+                                <option value="">-- Pilih Kelas --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
+                        <div class="flex justify-between items-center mb-3">
+                            <label class="font-bold text-sm text-indigo-900">Nilai Tujuan Pembelajaran (TP)</label>
+                            <span class="text-xs text-indigo-600 bg-indigo-100 px-2 py-1 rounded">Isi yang sudah dinilai saja</span>
+                        </div>
+                        <div class="grid grid-cols-4 md:grid-cols-8 gap-2">
+                            <input type="number" id="tp1" placeholder="TP1" class="input-pro text-center" oninput="hitungRealtime()">
+                            <input type="number" id="tp2" placeholder="TP2" class="input-pro text-center" oninput="hitungRealtime()">
+                            <input type="number" id="tp3" placeholder="TP3" class="input-pro text-center" oninput="hitungRealtime()">
+                            <input type="number" id="tp4" placeholder="TP4" class="input-pro text-center" oninput="hitungRealtime()">
+                            <input type="number" id="tp5" placeholder="TP5" class="input-pro text-center" oninput="hitungRealtime()">
+                            <input type="number" id="tp6" placeholder="TP6" class="input-pro text-center" oninput="hitungRealtime()">
+                            <input type="number" id="tp7" placeholder="TP7" class="input-pro text-center" oninput="hitungRealtime()">
+                            <input type="number" id="tp8" placeholder="TP8" class="input-pro text-center" oninput="hitungRealtime()">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                        <div>
+                            <label class="font-bold text-sm text-pink-900 block mb-2">Nilai Sumatif (STS/SAS)</label>
+                            <input type="number" id="sumatif" required class="input-pro w-full text-center font-bold text-lg border-pink-200 focus:border-pink-500" placeholder="0-100" oninput="hitungRealtime()">
+                        </div>
+                        
+                        <div class="bg-slate-800 text-white p-4 rounded-xl shadow-lg relative overflow-hidden group">
+                            <div class="absolute -right-4 -top-4 bg-white/10 w-20 h-20 rounded-full group-hover:scale-150 transition duration-500"></div>
+                            
+                            <div class="relative z-10">
+                                <div class="text-xs text-slate-300 mb-1 font-mono" id="rumus-text">Rumus: (Rata TP + Sumatif) / 2</div>
+                                <div class="flex justify-between items-end">
+                                    <span>Nilai Akhir</span>
+                                    <span class="text-4xl font-extrabold text-yellow-400" id="preview-na">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-indigo-500/30 transition transform hover:-translate-y-1 flex justify-center items-center gap-2">
+                        <i class="fas fa-save"></i> SIMPAN NILAI
+                    </button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-1 space-y-6">
+                <div class="glass-card p-6 text-center group cursor-pointer border-2 border-dashed border-slate-300 hover:border-indigo-500 transition" id="drop-area">
+                    <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition">
+                        <i class="fas fa-cloud-upload-alt text-2xl text-blue-500"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-700">Upload File Excel</h3>
+                    <p class="text-xs text-slate-500 mt-1">Drag & Drop atau Klik disini</p>
+                    <input type="file" id="file-input" class="hidden" accept=".xlsx, .xls">
+                </div>
+
+                <div class="glass-card p-6 bg-gradient-to-br from-white to-slate-50">
+                    <h3 class="font-bold mb-4 flex items-center"><i class="fas fa-print mr-2 text-slate-600"></i> Cetak & Download</h3>
+                    
+                    <div class="space-y-3">
+                        <select id="export-kelas" class="input-pro w-full text-sm">
+                            <option value="">-- Pilih Kelas --</option>
+                        </select>
+
+                        <button onclick="exportExcel()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-2 rounded-lg font-semibold shadow-md flex items-center justify-center gap-2 transition">
+                            <i class="fas fa-file-excel"></i> Download Excel
+                        </button>
+                        
+                        <button onclick="exportPDF()" class="w-full bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg font-semibold shadow-md flex items-center justify-center gap-2 transition">
+                            <i class="fas fa-file-pdf"></i> Download PDF
+                        </button>
+
+                        <hr class="border-slate-200 my-2">
+                        
+                        <button onclick="hapusSemua()" class="w-full text-xs text-red-400 hover:text-red-600 font-medium">
+                            <i class="fas fa-trash-alt mr-1"></i> Reset Semua Data
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-card p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase">Siswa Ternilai</p>
+                        <p class="text-3xl font-bold text-slate-800" id="total-siswa">0</p>
+                    </div>
+                    <i class="fas fa-users text-4xl text-slate-200"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-6">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                <h2 class="text-xl font-bold"><i class="fas fa-list-alt mr-2 text-indigo-500"></i> Rekap Nilai</h2>
+                <input type="text" id="search" placeholder="Cari nama siswa..." class="input-pro md:w-64" onkeyup="renderTable()">
+            </div>
+            
+            <div class="overflow-x-auto rounded-xl shadow-sm">
+                <table class="w-full text-sm text-left bg-white/80">
+                    <thead class="bg-indigo-600 text-white uppercase text-xs font-bold">
+                        <tr>
+                            <th class="px-4 py-3 rounded-tl-xl">Nama</th>
+                            <th class="px-4 py-3">Kelas</th>
+                            <th class="px-4 py-3 text-center">Rata TP</th>
+                            <th class="px-4 py-3 text-center">Sumatif</th>
+                            <th class="px-4 py-3 text-center">Nilai Akhir</th>
+                            <th class="px-4 py-3 text-center rounded-tr-xl">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+    
+    <footer class="text-center py-6 text-white text-xs font-medium relative z-10">
+        <p>Made with <i class="fas fa-heart text-red-400 animate-pulse"></i> for Great Teachers | 8Score PRO v2.0</p>
+    </footer>
+
+    <script>
+        // --- KONFIGURASI DAN STATE ---
+        const jurusanConfig = [
+            { code: 'TKR', grades: ['X', 'XI', 'XII'], suffix: ['A', 'B', 'C', 'D'] },
+            { code: 'TSM', grades: ['X', 'XI', 'XII'], suffix: ['A', 'B'] },
+            { code: 'TB',  grades: ['X', 'XI', 'XII'], suffix: ['A', 'B'] }
+        ];
+
+        let studentsData = JSON.parse(localStorage.getItem('8score_pro_db')) || [];
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initClasses();
+            renderTable();
+            setupDragDrop();
+            
+            // Restore last setting
+            if(studentsData.length > 0) {
+                const last = studentsData[studentsData.length - 1];
+                document.getElementById('global-guru').value = last.guru || '';
+                document.getElementById('global-mapel').value = last.mapel || '';
+                updateHeader();
+            }
+
+            // Realtime Header Update
+            ['global-guru', 'global-mapel'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateHeader);
+            });
+        });
+
+        function updateHeader() {
+            const g = document.getElementById('global-guru').value;
+            const m = document.getElementById('global-mapel').value;
+            document.getElementById('header-guru').textContent = g || '-';
+            document.getElementById('header-mapel').textContent = m || '-';
+        }
+
+        function initClasses() {
+            let opts = '<option value="">-- Pilih Kelas --</option>';
+            let filterOpts = '<option value="">-- Semua Kelas --</option>';
+            
+            jurusanConfig.forEach(j => {
+                j.grades.forEach(g => {
+                    j.suffix.forEach(s => {
+                        const cls = `${g}-${j.code}-${s}`;
+                        const html = `<option value="${cls}">${cls}</option>`;
+                        opts += html;
+                        filterOpts += html;
+                    });
+                });
+            });
+
+            document.getElementById('kelas').innerHTML = opts;
+            document.getElementById('export-kelas').innerHTML = filterOpts;
+        }
+
+        // --- AUDIO PLAYER LOGIC ---
+        const audio = document.getElementById('bg-music');
+        const playBtn = document.getElementById('play-btn');
+        const musicIcon = document.getElementById('music-icon');
+        const musicStatus = document.getElementById('music-status');
+        let isPlaying = false;
+
+        function toggleMusic() {
+            if (isPlaying) {
+                audio.pause();
+                musicIcon.classList.remove('fa-pause');
+                musicIcon.classList.add('fa-play');
+                musicStatus.textContent = "Paused";
+                playBtn.classList.remove('animate-spin');
+            } else {
+                audio.volume = 0.5; // Tidak terlalu keras
+                audio.play();
+                musicIcon.classList.remove('fa-play');
+                musicIcon.classList.add('fa-pause');
+                musicStatus.textContent = "Playing...";
+                playBtn.classList.add('animate-spin');
+            }
+            isPlaying = !isPlaying;
+        }
+
+        // --- MATH LOGIC (SMART AVERAGE) ---
+        function hitungRealtime() {
+            let tpValues = [];
+            for(let i=1; i<=8; i++) {
+                const val = document.getElementById(`tp${i}`).value;
+                if(val !== "") {
+                    tpValues.push(parseFloat(val));
+                }
+            }
+
+            // Hitung Rata-rata TP berdasarkan jumlah yang diisi
+            let avgTP = 0;
+            if(tpValues.length > 0) {
+                const sumTP = tpValues.reduce((a, b) => a + b, 0);
+                avgTP = sumTP / tpValues.length;
+            }
+
+            const sumatif = parseFloat(document.getElementById('sumatif').value) || 0;
+            const na = (avgTP + sumatif) / 2;
+
+            // Update UI Rumus Text
+            const formulaEl = document.getElementById('rumus-text');
+            if(tpValues.length > 0) {
+                formulaEl.textContent = `Rumus: (Rata ${tpValues.length} TP + Sumatif) / 2`;
+            } else {
+                formulaEl.textContent = `Rumus: (Rata TP + Sumatif) / 2`;
+            }
+
+            document.getElementById('preview-na').textContent = na.toFixed(1);
+        }
+
+        // --- CRUD ---
+        document.getElementById('form-nilai').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            // Get Global Info
+            const guru = document.getElementById('global-guru').value;
+            const mapel = document.getElementById('global-mapel').value;
+            const thn = document.getElementById('global-tahun').value;
+            const sem = document.getElementById('global-semester').value;
+
+            if(!guru || !mapel) {
+                Swal.fire('Info Kurang', 'Lengkapi Nama Guru & Mapel di bagian atas dulu ya!', 'warning');
+                return;
+            }
+
+            // Collect TP
+            let tps = {};
+            let tpValues = [];
+            for(let i=1; i<=8; i++) {
+                const val = document.getElementById(`tp${i}`).value;
+                tps[`tp${i}`] = val ? parseFloat(val) : "";
+                if(val !== "") tpValues.push(parseFloat(val));
+            }
+
+            const avgTP = tpValues.length > 0 ? (tpValues.reduce((a,b)=>a+b,0)/tpValues.length) : 0;
+            const sumatif = parseFloat(document.getElementById('sumatif').value) || 0;
+            const na = (avgTP + sumatif) / 2;
+
+            const record = {
+                id: Date.now(),
+                nama: document.getElementById('nama').value,
+                kelas: document.getElementById('kelas').value,
+                guru, mapel, thn, sem,
+                ...tps,
+                avgTP: parseFloat(avgTP.toFixed(2)),
+                sumatif,
+                nilaiAkhir: parseFloat(na.toFixed(2))
+            };
+
+            studentsData.push(record);
+            save();
+            
+            Swal.fire({
+                icon: 'success',
+                title: 'Data Tersimpan',
+                showConfirmButton: false,
+                timer: 1000
+            });
+
+            // Reset form but keep global settings
+            document.getElementById('nama').value = '';
+            document.getElementById('sumatif').value = '';
+            for(let i=1; i<=8; i++) document.getElementById(`tp${i}`).value = '';
+            document.getElementById('preview-na').textContent = '0';
+        });
+
+        function save() {
+            localStorage.setItem('8score_pro_db', JSON.stringify(studentsData));
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            const search = document.getElementById('search').value.toLowerCase();
+            
+            // Sort by newest
+            const filtered = studentsData
+                .filter(s => s.nama.toLowerCase().includes(search) || s.kelas.toLowerCase().includes(search))
+                .reverse();
+            
+            document.getElementById('total-siswa').textContent = filtered.length;
+
+            tbody.innerHTML = filtered.map(s => `
+                <tr class="border-b hover:bg-indigo-50 transition">
+                    <td class="px-4 py-3 font-semibold text-slate-700">${s.nama}</td>
+                    <td class="px-4 py-3"><span class="bg-purple-100 text-purple-700 text-xs px-2 py-1 rounded-full font-bold">${s.kelas}</span></td>
+                    <td class="px-4 py-3 text-center">${s.avgTP}</td>
+                    <td class="px-4 py-3 text-center">${s.sumatif}</td>
+                    <td class="px-4 py-3 text-center font-bold text-indigo-600 text-lg">${s.nilaiAkhir}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="hapus(${s.id})" class="text-red-400 hover:text-red-600 transition"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="text-center py-4 text-slate-400">Belum ada data nilai.</td></tr>';
+        }
+
+        function hapus(id) {
+            Swal.fire({
+                title: 'Hapus?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Ya'
+            }).then((res) => {
+                if(res.isConfirmed) {
+                    studentsData = studentsData.filter(s => s.id !== id);
+                    save();
+                }
+            })
+        }
+
+        function hapusSemua() {
+            Swal.fire({ title: 'Reset Total?', text: "Semua data akan hilang!", icon: 'error', showCancelButton: true, confirmButtonText: 'RESET' })
+            .then(res => { if(res.isConfirmed) { studentsData = []; save(); }});
+        }
+
+        // --- EXPORT PDF (FITUR BARU) ---
+        function exportPDF() {
+            const filterKelas = document.getElementById('export-kelas').value;
+            const dataToPrint = filterKelas ? studentsData.filter(s => s.kelas === filterKelas) : studentsData;
+
+            if(dataToPrint.length === 0) { Swal.fire('Oops', 'Tidak ada data untuk dicetak.', 'error'); return; }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Header
+            const first = dataToPrint[0];
+            doc.setFontSize(16);
+            doc.text(`LAPORAN NILAI - ${filterKelas || 'SEMUA KELAS'}`, 14, 15);
+            doc.setFontSize(10);
+            doc.text(`Guru: ${first.guru} | Mapel: ${first.mapel}`, 14, 22);
+            doc.text(`Tahun: ${first.thn} | Semester: ${first.sem}`, 14, 27);
+
+            // Table
+            const headers = [["Nama Siswa", "Kelas", "Rata TP", "Sumatif", "Nilai Akhir"]];
+            const rows = dataToPrint.map(s => [s.nama, s.kelas, s.avgTP, s.sumatif, s.nilaiAkhir]);
+
+            doc.autoTable({
+                head: headers,
+                body: rows,
+                startY: 35,
+                theme: 'grid',
+                headStyles: { fillColor: [79, 70, 229] }, // Indigo color
+                styles: { fontSize: 10 }
+            });
+
+            doc.save(`Laporan_Nilai_${filterKelas || 'All'}.pdf`);
+            Swal.fire('Berhasil', 'PDF berhasil didownload!', 'success');
+        }
+
+        // --- EXPORT EXCEL ---
+        function exportExcel() {
+            const filterKelas = document.getElementById('export-kelas').value;
+            const dataToExport = filterKelas ? studentsData.filter(s => s.kelas === filterKelas) : studentsData;
+
+            if(dataToExport.length === 0) { Swal.fire('Oops', 'Data kosong.', 'error'); return; }
+
+            const rows = dataToExport.map(s => ({
+                "Nama": s.nama, "Kelas": s.kelas, "Guru": s.guru, "Mapel": s.mapel,
+                "TP1": s.tp1, "TP2": s.tp2, "TP3": s.tp3, "TP4": s.tp4,
+                "TP5": s.tp5, "TP6": s.tp6, "TP7": s.tp7, "TP8": s.tp8,
+                "Rata TP": s.avgTP, "Sumatif": s.sumatif, "Nilai Akhir": s.nilaiAkhir
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Nilai");
+            XLSX.writeFile(wb, `Rekap_Nilai_${filterKelas || 'All'}.xlsx`);
+        }
+
+        function downloadTemplate() {
+            const row = [{"Nama Siswa": "Contoh", "Kelas": "X-TKR-A", "TP1": 80, "TP2": 85, "Nilai Sumatif": 90}];
+            const ws = XLSX.utils.json_to_sheet(row);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Template");
+            XLSX.writeFile(wb, "Template_8Score.xlsx");
+        }
+
+        // --- DRAG DROP ---
+        function setupDragDrop() {
+            const dropArea = document.getElementById('drop-area');
+            const fileInput = document.getElementById('file-input');
+
+            dropArea.onclick = () => fileInput.click();
+            dropArea.ondragover = (e) => { e.preventDefault(); dropArea.classList.add('border-indigo-500', 'bg-indigo-50'); };
+            dropArea.ondragleave = () => { dropArea.classList.remove('border-indigo-500', 'bg-indigo-50'); };
+            dropArea.ondrop = (e) => {
+                e.preventDefault();
+                dropArea.classList.remove('border-indigo-500', 'bg-indigo-50');
+                handleFile(e.dataTransfer.files[0]);
+            };
+            fileInput.onchange = (e) => handleFile(e.target.files[0]);
+        }
+
+        function handleFile(file) {
+            if(!file) return;
+            const guru = document.getElementById('global-guru').value || 'Imported';
+            const mapel = document.getElementById('global-mapel').value || 'Imported';
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const wb = XLSX.read(e.target.result, {type:'array'});
+                const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                
+                json.forEach(row => {
+                    const nama = row['Nama Siswa'] || row['Nama'];
+                    if(nama) {
+                        let tpVals = [];
+                        let tps = {};
+                        for(let i=1; i<=8; i++) {
+                            let v = row[`TP${i}`] || row[`TP ${i}`];
+                            tps[`tp${i}`] = v || "";
+                            if(v) tpVals.push(v);
+                        }
+                        const avg = tpVals.length > 0 ? tpVals.reduce((a,b)=>a+b,0)/tpVals.length : 0;
+                        const sum = row['Nilai Sumatif'] || 0;
+                        
+                        studentsData.push({
+                            id: Date.now() + Math.random(),
+                            nama, kelas: row['Kelas'] || 'X-TKR-A',
+                            guru, mapel, thn: '2024/2025', sem: 'Ganjil',
+                            ...tps, avgTP: parseFloat(avg.toFixed(2)), sumatif: sum,
+                            nilaiAkhir: parseFloat(((avg+sum)/2).toFixed(2))
+                        });
+                    }
+                });
+                save();
+                Swal.fire('Sukses', 'Data Excel berhasil diimport!', 'success');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+    </script>
+</body>
+</html>
